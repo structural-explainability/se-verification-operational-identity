@@ -11,6 +11,17 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+### Added
+
+- A Lean project in `lean/` that compiles the generated conformance vectors against
+  release v0.2.0 of `se-theory-operational-identity`.
+- A CI workflow that generates the vectors and compiles them.
+
+### Changed
+
+- `--emit-lean` creates the folder of its output file, and writes LF line endings
+  on every platform.
+
 ---
 
 ## [0.2.1] - 2026-10-28

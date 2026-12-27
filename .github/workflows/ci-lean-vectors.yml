@@ -1,0 +1,90 @@
+# ============================================================
+# .github/workflows/ci-lean-vectors.yml
+# (se-verification-operational-identity)
+# ============================================================
+# Updated: 2026-12-27
+#
+# WHAT: Generates the conformance vectors from the Python oracle and compiles
+#       them with the Lean definitions of a released theory version.
+#
+# WHY: ci-python-zensical.yml tests the generator. Only Lean can say whether
+#      the generated theorems are true.
+#
+# REQ: CI MUST NOT introduce rules that are not reproducible locally.
+# REQ: lean/lakefile.toml names the theory version, and lean/lake-manifest.json
+#      records its commit. This workflow MUST NOT update either.
+#
+# OBS: Agreement on these vectors is evidence about these cases, not a proof
+#      about the Python code.
+# OBS: CI validates only; it never persists file changes.
+# ============================================================
+
+name: CI (Lean vectors)
+
+on:
+  push:
+    branches: [main] # WHY: Validate on every push to GitHub branch `main`.
+  pull_request:
+    branches: [main] # WHY: Validate pull requests before merge.
+  workflow_dispatch: # WHY: Allow manual trigger from Actions tab.
+
+permissions: # WHY: Use least privileges required.
+  contents: read # WHY: Checks only read repository contents.
+
+concurrency:
+  group: ci-lean-vectors-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+  # WHY: Cancel a running check when new code is pushed to the same branch.
+
+env:
+  PYTHONUNBUFFERED: "1" # WHY: Display Python output immediately in CI logs.
+  UV_FROZEN: "1" # WHY: Use the committed lockfile without updating it.
+  VECTORS: lean/SETest/OperationalIdentity/Vectors.lean
+
+jobs:
+  lean-vectors:
+    name: Compile the generated vectors
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # WHY: Prevent hanging jobs. If over time, likely stuck.
+
+    steps:
+      - name: A1) Checkout repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # WHY: Subsequent steps do not need Git credentials.
+
+      - name: A2) Set up Lean toolchain
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: lean
+          build: false
+          test: false
+          lint: false
+          # WHY: Only install Lean here; the vectors do not exist yet.
+          use-github-cache: false
+          # WHY: Compile everything from source, with no restored files.
+
+      - name: A3) Install uv (with caching and uv.lock awareness)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: A4) Install the project from the lockfile
+        run: uv sync --no-default-groups
+        # WHY: The generator needs no development tools.
+
+      - name: B1) Generate the vectors
+        run: |
+          uv run --no-sync se-verification-operational-identity --random 10 --emit-lean "$VECTORS"
+          echo "Generated $(grep -c '^theorem' "$VECTORS") theorems." >> "$GITHUB_STEP_SUMMARY"
+        # OBS: The random cases are tested elsewhere and do not change the vectors.
+
+      - name: B2) Compile the vectors with Lean
+        working-directory: lean
+        run: lake build --wfail
+        # WHY: Lean decides each theorem; --wfail also refuses `sorry`.
+
+      - name: B3) Confirm that the named theory version was used
+        run: git diff --exit-code -- lean
+        # WHY: A changed lake-manifest.json would mean another version was compiled.

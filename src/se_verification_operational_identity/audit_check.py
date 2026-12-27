@@ -163,7 +163,9 @@ def run(random_n: int, seed: int, deep: bool, emit_lean: Path | None) -> int:
         problems += check_instance(inst, cov, rng)
 
     if emit_lean is not None:
-        emit_lean.write_text(emit_vectors(), encoding="utf-8")
+        emit_lean.parent.mkdir(parents=True, exist_ok=True)
+        # REQ: Write UTF-8 with LF line endings on every platform.
+        emit_lean.write_text(emit_vectors(), encoding="utf-8", newline="\n")
 
     _report(case_ok, sweep_counts, random_n, seed, cov, problems)
     return 1 if problems else 0

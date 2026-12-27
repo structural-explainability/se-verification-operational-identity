@@ -125,10 +125,25 @@ Lean theorems about `SE.OperationalIdentity`, each closed by `decide`.
 Lean then checks the verdict, the divergence position, and whether the
 operational partition equals the alternative, using its own definitions.
 
-Copy the generated file to `SETest/OperationalIdentity/Vectors.lean` in
-`se-theory-operational-identity` and run `lake test` there.
-The Python CI checks vector generation but does not compile the generated
-Lean file.
+The project in [`lean/`](./lean/) compiles the generated file against release v0.2.0 of
+`se-theory-operational-identity`.
+A vector that disagrees with the Lean definitions does not compile.
+Continuous integration (CI) generates the vectors and compiles them on every push.
+
+```shell
+uv run --locked se-verification-operational-identity --emit-lean lean/SETest/OperationalIdentity/Vectors.lean
+cd lean
+lake build --wfail
+```
+
+The 48 vectors state 126 theorems about partitions of 3 and 4 records.
+They cover the pass and fail verdicts, all four positions, and substitution.
+They do not cover the indeterminate verdict, the reported witness,
+or relations generated from licensed history steps.
+
+The Python oracle does not use the Lean files, and the Lean definitions do not use Python.
+Agreement on these vectors is evidence about these cases.
+It is not a proof that the Python code is correct.
 
 ## Run
 

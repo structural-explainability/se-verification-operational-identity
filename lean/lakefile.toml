@@ -1,0 +1,28 @@
+# ============================================================
+# lean/lakefile.toml
+# ============================================================
+# Compiles the generated conformance vectors against a released version of the
+# Lean theory. The theory's own definitions decide every vector.
+#
+# Run from the repository root with:
+# uv run --locked se-verification-operational-identity --emit-lean lean/SETest/OperationalIdentity/Vectors.lean
+# cd lean
+# lake build --wfail
+#
+# REQ: The version below MUST be a release tag of the theory.
+#      lake-manifest.json records its exact commit.
+# REQ: lean-toolchain MUST match the toolchain of that version.
+# OBS: The vectors are generated, so they are not committed.
+
+name = "se-verification-operational-identity-vectors"
+license = "Apache-2.0"
+defaultTargets = ["SETest"]
+
+[[require]]
+name = "se-theory-operational-identity"
+git = "https://github.com/structural-explainability/se-theory-operational-identity"
+rev = "v0.2.0"
+
+[[lean_lib]]
+name = "SETest"
+roots = ["SETest.OperationalIdentity.Vectors"]

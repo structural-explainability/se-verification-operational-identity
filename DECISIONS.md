@@ -61,6 +61,9 @@ Repository: `se-verification-operational-identity`.
 
 Status: Temporarily deferred; not a pilot prerequisite.
 
+Update 2026-12-27: CI compiles the current vectors against v0.2.0 of the theory.
+The extension to `Declared.ofLicence` remains deferred.
+
 ### 3. OI-L1: Disclosure propositions
 
 Consider formalizing the omitted-use and omitted-surface propositions
