@@ -21,6 +21,8 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 
 - `--emit-lean` creates the folder of its output file, and writes LF line endings
   on every platform.
+- Updated the shared project files with `pup-up`.
+- Docs deployment uses no caches, so that old files are never published.
 
 ---
 
