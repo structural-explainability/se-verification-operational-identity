@@ -119,6 +119,8 @@ Follow these steps exactly when creating a new release.
 ```pwsh
 .\sit.ps1
 
+$env:GITHUB_TOKEN = gh auth token
+uvx pup-up@latest --write
 # Update GitHub Actions and pin all action references to immutable SHAs.
 uvx gha-tools@latest autoupdate --version-strategy=specific --pin=all --write .github/workflows
 
@@ -128,6 +130,8 @@ uvx zizmor@latest .github/
 
 # Validate.
 uvx cffconvert --validate
+uvx --with packaging validate-pyproject pyproject.toml
+uvx pup-check@latest
 uvx se-manifest-schema validate-manifest --strict
 
 # Format Markdown.
@@ -155,11 +159,27 @@ Verify that all required GitHub Actions complete successfully.
 
 ### Task 4. Tag and Push the Release
 
-After the required GitHub Actions succeed:
+After the required GitHub Actions succeed,
+the following commands are the equivalent of:
 
 ```shell
-git tag vX.Y.Z -m "X.Y.Z"
-git push origin vX.Y.Z
+# git tag vX.Y.Z -m "X.Y.Z"
+# git push origin vX.Y.Z
+```
+
+```shell
+uvx pup-check@latest
+if ($LASTEXITCODE -ne 0) { throw "Repository validation failed" }
+
+$version = uv run --no-sync python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['tool']['hatch']['version']['fallback-version'])"
+if ($LASTEXITCODE -ne 0 -or -not $version) { throw "Cannot read project version" }
+
+$tag = "v$version"
+
+git tag -a $tag -m $version
+if ($LASTEXITCODE -ne 0) { throw "Tag creation failed" }
+
+git push origin $tag
 ```
 
 The `release-pypi.yml` workflow automatically creates the GitHub Release
